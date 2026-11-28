@@ -1,0 +1,3 @@
+import mongoose from 'mongoose';
+export const Category=mongoose.model('Category',new mongoose.Schema({name:{type:String,required:true,unique:true},description:String},{timestamps:true}));
+export const Product=mongoose.model('Product',new mongoose.Schema({name:{type:String,required:true,index:'text'},description:String,categoryId:{type:mongoose.Schema.Types.ObjectId,required:true,index:true},price:{type:Number,min:0,required:true,index:true},stock:{type:Number,min:0,required:true},attributes:mongoose.Schema.Types.Mixed,images:[String],active:{type:Boolean,default:true},rating:{average:{type:Number,default:0},total:{type:Number,default:0}}},{timestamps:true}));

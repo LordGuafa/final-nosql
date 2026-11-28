@@ -1,0 +1,3 @@
+import {OutboxEvent} from './model';
+/** Optional delivery loop. The outbox is durable, but delivery is deliberately not required to start HTTP. */
+export const startOutboxWorker=(handler:(event:unknown)=>Promise<void>,intervalMs=1000)=>setInterval(async()=>{const e=await OutboxEvent.findOneAndUpdate({processedAt:{$exists:false},availableAt:{$lte:new Date()}},{$inc:{attempts:1}},{new:true,sort:{createdAt:1}});if(!e)return;try{await handler(e.toObject());await OutboxEvent.updateOne({_id:e._id},{$set:{processedAt:new Date()}})}catch(error){const attempts=e.attempts;await OutboxEvent.updateOne({_id:e._id},{$set:{lastError:String(error),availableAt:new Date(Date.now()+Math.min(60000,1000*2**attempts))}})}},intervalMs);

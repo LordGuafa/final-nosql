@@ -1,0 +1,3 @@
+import 'dotenv/config'; import express from 'express'; import mongoose from 'mongoose'; import {router} from './adapters/http';
+const app:express.Application=express();app.use(express.json({limit:'1mb'}));app.get('/health',(_req,res)=>res.json({service:'users-service',status:'ok',database:mongoose.connection.readyState===1?'up':'down'}));app.use('/api/users',router);
+const port=Number(process.env.USERS_PORT||3001); if(require.main===module){mongoose.connect(process.env.MONGO_URI||'mongodb://localhost:27017/tienda_nosql').then(()=>app.listen(port,()=>console.log(`users-service ${port}`))).catch(e=>{console.error(e);process.exit(1)})} export default app;

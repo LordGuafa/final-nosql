@@ -1,0 +1,8 @@
+{
+  "name": "tienda-nosql-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": ["packages/*", "services/*"],
+  "scripts": {"build":"pnpm -r --if-present run build", "typecheck":"pnpm -r --if-present run typecheck", "test":"pnpm -r --if-present run test", "dev":"concurrently \"pnpm --filter users-service dev\" \"pnpm --filter catalog-service dev\" \"pnpm --filter commerce-service dev\" \"pnpm --filter gateway dev\""},
+  "devDependencies": {"@types/express":"^5.0.0","@types/jsonwebtoken":"^9.0.9","@types/node":"^22.10.0","concurrently":"^9.1.0","tsx":"^4.19.2","typescript":"^5.7.2","vitest":"^2.1.8"}
+}
