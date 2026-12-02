@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f9f8f4" />
+    <title>Forma · Tienda de diseño</title>
+    <link rel="icon" href="/assets/forma.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header>
+      <div class="shell masthead">
+        <a class="brand" href="#tienda" aria-label="Forma, inicio"
+          ><img src="/assets/forma.svg" alt="" />forma<span>.</span></a
+        >
+        <nav id="nav" aria-label="Navegación principal"></nav>
+        <div id="account-nav" class="tools"></div>
+      </div>
+    </header>
+    <main class="shell" id="contenido" tabindex="-1">
+      <p class="empty" role="status">Cargando la tienda…</p>
+      <noscript>Activa JavaScript para explorar el catálogo y hacer pedidos.</noscript>
+    </main>
+    <footer>
+      <div class="shell foot">
+        <a class="brand small" href="#tienda">forma<span>.</span></a><span>Tienda simulada · Grupo 7</span>
+      </div>
+    </footer>
+    <dialog id="modal" aria-labelledby="modal-title">
+      <div id="dialog-content"></div>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

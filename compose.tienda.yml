@@ -1,0 +1,31 @@
+name: forma-tienda
+services:
+  mongo:
+    image: mongo:7
+    volumes:
+      - datos:/data/db
+      - ./frontend/demo/catalogo.js:/docker-entrypoint-initdb.d/10-catalogo.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  tienda:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    init: true
+    environment:
+      MONGO_URI: mongodb://mongo:27017/tienda_nosql
+      PORT: 8080
+      HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:${TIENDA_PORT:-8080}:8080"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - claves:/app/claves
+volumes:
+  datos: {}
+  claves: {}
