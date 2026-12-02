@@ -2,17 +2,27 @@
 
 Tienda web de comercio electrónico simulado del Grupo 7. La interfaz en español muestra precios en COP y se conecta al gateway del monorepo. El catálogo, los perfiles, los carritos, los pedidos y las reseñas se guardan en MongoDB. Las imágenes de la colección de ejemplo se sirven desde el proyecto.
 
-## Ejecutar la tienda completa
+[Instalación con Atlas](#ejecutar-la-tienda-con-mongodb-atlas) · [Recorrido de cliente](#recorrido-de-cliente) · [Acceso de administrador](#acceso-de-administrador) · [Láminas para proyectar](output/pdf/forma-sustentacion.pdf)
 
-Instala Docker con Compose v2 (Docker Desktop con contenedores Linux en Windows o macOS). Con Docker en ejecución, abre una terminal en la carpeta que contiene este README y ejecuta:
+## Ejecutar la tienda con MongoDB Atlas
 
-```sh
-docker compose -f compose.tienda.yml up -d --build
-```
+1. En Atlas elige el clúster del grupo o crea uno del nivel gratuito. En Database Access crea un usuario con el rol readWrite para tienda_nosql. En Network Access autoriza la IP pública del equipo que ejecuta Forma. Repite el paso en la red donde se presentará el proyecto.
+2. En Connect → Drivers copia la URI SRV. En el archivo privado `.env` de la raíz coloca la línea siguiente con tus valores reales. Conserva las opciones de conexión que entregue Atlas y codifica los caracteres reservados del usuario o contraseña como componentes de URL.
 
-Abre [Forma en localhost:8080](http://localhost:8080). La primera ejecución necesita Internet para descargar las imágenes y las dependencias. El contenedor compila los cuatro servicios y sirve el frontend en el mismo origen. El volumen nuevo de MongoDB recibe 30 productos con atributos e imágenes en cuatro categorías. Los arranques posteriores conservan el inventario, las cuentas y las compras. El proyecto Compose se llama `forma-tienda` y utiliza su propio volumen de datos.
+   ```dotenv
+   ATLAS_URI='mongodb+srv://USUARIO:CLAVE@HOST.mongodb.net/tienda_nosql?retryWrites=true&w=majority'
+   ```
 
-Para detenerla conservando los datos, ejecuta `docker compose -f compose.tienda.yml down`. Para volver a abrirla, usa el comando de arranque. Si el puerto 8080 está ocupado, define `TIENDA_PORT` en tu terminal (p. ej., `$env:TIENDA_PORT="8081"` en PowerShell o `export TIENDA_PORT=8081` en Bash). Si el catálogo tarda en responder, consulta `docker compose -f compose.tienda.yml logs --tail 40` y pulsa **Reintentar**. Los servicios internos y la base de datos solo son accesibles desde la red de Compose.
+3. Con Docker en ejecución, desde la raíz del repositorio:
+
+   ```sh
+   docker compose -f compose.atlas.yml up -d --build
+   ```
+
+4. Abre [Forma](http://localhost:8080). Si otra instalación ya usa ese puerto, agrega `TIENDA_PORT=8081` a .env antes de arrancar y abre http://localhost:8081. Para revisar la conexión ejecuta `docker compose -f compose.atlas.yml logs catalogo`. El inicializador termina después de cargar las cuatro categorías y los 30 productos mediante inserciones idempotentes. En Atlas, Data Explorer muestra los documentos de tienda_nosql. Las cuentas y pedidos del antiguo volumen local requieren una migración independiente si el grupo quiere trasladarlos.
+5. Para detener el servidor de la aplicación, usa `docker compose -f compose.atlas.yml down`. La base permanece en Atlas.
+
+**Para la sustentación.** El navegador llama al servidor web en el computador de Nicolás. El gateway distribuye las peticiones y los servicios consultan MongoDB Atlas por Internet. Todos los equipos que usen la misma URI comparten inventario y pedidos. Antes del ensayo anota el stock y el total de ventas existentes. Una compra de una Lámpara Domo resta una unidad y suma $149.000 al reporte; cancelarla repone esa unidad y excluye su importe.
 
 ### Recorrido de cliente
 
@@ -26,14 +36,14 @@ Para detenerla conservando los datos, ejecuta `docker compose -f compose.tienda.
 Registra una cuenta con tu correo. Desde la terminal del proyecto, sustituye el correo de ejemplo por el de esa cuenta:
 
 ```sh
-docker compose -f compose.tienda.yml exec tienda node frontend/administrador.mjs tu-correo@example.com
+docker compose -f compose.atlas.yml exec tienda node frontend/administrador.mjs tu-correo@example.com
 ```
 
 Cierra sesión e ingresa de nuevo para obtener un token con el rol actualizado. **Administración** permite gestionar productos y categorías, ajustar stock, atender los pedidos de todos los clientes y consultar cinco reportes. El intervalo de fechas afecta a las ventas totales. Los rankings son históricos y el umbral se aplica al inventario actual. El registro público crea clientes.
 
 ### Integración y alcance
 
-El frontend usa HTML, CSS y módulos JavaScript sin compilación ni dependencias de navegador. Con el backend de desarrollo ya operativo, también puedes ejecutar `node frontend/server.mjs` desde la raíz. Por defecto utiliza el gateway en `http://127.0.0.1:3000`. Admite `GATEWAY_URL` y `PORT`. La semilla del catálogo está en `frontend/demo/catalogo.js` y el arranque con Compose la aplica sobre su volumen nuevo.
+El frontend usa HTML, CSS y módulos JavaScript sin compilación ni dependencias de navegador. Con el backend de desarrollo ya operativo, también puedes ejecutar `node frontend/server.mjs` desde la raíz. Por defecto utiliza el gateway en `http://127.0.0.1:3000`. Admite `GATEWAY_URL` y `PORT`. La semilla del catálogo está en `frontend/demo/catalogo.js` y el cliente de inicialización la aplica sobre Atlas.
 
 La API resuelve la búsqueda por nombre, categoría y precio y entrega ocho productos por página en el orden predeterminado. Cuando se solicita otro orden o un filtro por atributo, el frontend obtiene las páginas coincidentes, aplica la operación sobre todo el conjunto y muestra el resultado paginado. Las líneas y totales de un pedido proceden del servicio de comercio. Para completar ese flujo, el gateway reenvía `Idempotency-Key` y el listado de pedidos acepta `scope=all` con rol administrador. La sesión de la pestaña guarda el JWT y una clave de reintento durante la confirmación de compra.
 
@@ -41,7 +51,7 @@ El backend admite una reseña por cliente y producto. Actualmente guarda el come
 
 ### Prueba funcional reproducible
 
-Usa otra instancia de Compose con volúmenes independientes. Primero establece `TIENDA_PORT=18080` en la terminal con la sintaxis de tu sistema indicada arriba. Después ejecuta:
+Las pruebas automatizadas usan MongoDB local aislado mediante compose.tienda.yml para evitar modificar los datos compartidos en Atlas. Primero establece `TIENDA_PORT=18080` en la terminal con la sintaxis de tu sistema indicada arriba. Después ejecuta:
 
 ```sh
 docker compose -p forma-verificacion -f compose.tienda.yml up -d --build
@@ -55,11 +65,12 @@ Ejecuta la prueba cuando el catálogo responda. Crea cuentas de prueba, confirma
 
 Implementación inicial del anteproyecto de comercio electrónico simulado con TypeScript, Express, Mongoose y MongoDB. Está organizada como cuatro procesos independientes: `gateway`, `users-service`, `catalog-service` y `commerce-service`. Cada servicio mantiene capas `domain`, `application`, `adapters` e `infrastructure` (la primera iteración concentra casos de uso HTTP en adapters y persistencia en infrastructure).
 
-## Ejecutar
+### Ejecutar los servicios por separado
 
-Requisitos: Node 20+, pnpm 9+ y Docker. Copiar `.env.example` a `.env`, cambiar `JWT_SECRET` e `INTERNAL_SERVICE_TOKEN`, iniciar MongoDB con `docker compose up -d`, y ejecutar:
+Requisitos de desarrollo: Node 20+, pnpm 9+ y Docker. Copia `.env.example` a `.env` en la raíz y configura `JWT_SECRET` e `INTERNAL_SERVICE_TOKEN`. Define `DOTENV_CONFIG_PATH` con la ruta absoluta a ese archivo para que todos los servicios lo lean, aunque pnpm ejecute cada uno desde su propio directorio. En PowerShell usa `$env:DOTENV_CONFIG_PATH = (Resolve-Path .env).Path`. En Bash o Zsh usa `export DOTENV_CONFIG_PATH="$PWD/.env"`. Desde esa misma terminal ejecuta:
 
 ```bash
+docker compose up -d
 pnpm install
 pnpm run build
 pnpm test
@@ -84,7 +95,7 @@ La suite de integración se activa únicamente con `TEST_MONGO_URI` y se omite e
 
 ## Decisiones y pendientes
 
-Productos tienen atributos documentales flexibles; líneas de pedido y direcciones se embeben; reseñas se referencian. Hay índices de texto, categoría/precio, usuario/fecha e idempotencia. La reserva de inventario usa actualizaciones atómicas por producto y compensación si falla: al estar en otro servicio no es una transacción MongoDB distribuida (frontera transaccional explícita). Para producción se recomienda saga/outbox, autenticación interna mTLS, Redis para rate limiting, JSON Schema MongoDB, refresh tokens y observabilidad OpenTelemetry.
+Los productos tienen atributos documentales flexibles. Las líneas de pedido y las direcciones se embeben y las reseñas guardan referencias. El catálogo define un índice de texto sobre el nombre e índices individuales sobre categoría y precio. Los pedidos tienen índices compuestos para el historial y la clave de confirmación. La reserva de inventario combina actualizaciones atómicas por producto y compensaciones entre servicios.
 
 Commerce mantiene una outbox durable (`OrderCreated`, `OrderCancelled`) con reintentos exponenciales; el worker es opcional y no bloquea el arranque. La cancelación sólo permite al dueño o administrador, acepta `pagado`/`enviado`, y repone una vez mediante marcador idempotente. Reportes protegidos: `/reports/sales`, `/reports/top-products`, `/reports/category-revenue`, `/reports/frequent-customers` y `/reports/low-stock`.
 

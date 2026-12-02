@@ -1,0 +1,28 @@
+name: forma-atlas
+services:
+  catalogo:
+    image: mongo:7
+    environment:
+      MONGO_URI: ${ATLAS_URI:?Configura ATLAS_URI en .env}
+    entrypoint: ["mongosh", "--nodb", "--quiet", "--file", "/init/atlas.js"]
+    volumes:
+      - ./frontend/demo/atlas.js:/init/atlas.js:ro
+      - ./frontend/demo/catalogo.js:/init/catalogo.js:ro
+  tienda:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    init: true
+    environment:
+      MONGO_URI: ${ATLAS_URI:?Configura ATLAS_URI en .env}
+      HOST: 0.0.0.0
+      PORT: 8080
+    depends_on:
+      catalogo:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${TIENDA_PORT:-8080}:8080"
+    volumes:
+      - claves:/app/claves
+volumes:
+  claves: {}
